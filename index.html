@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LUMINA PRODUCTION COCKPIT · BATCH 001</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #0A0B0C;
+    --bg2:       #0F1012;
+    --bg3:       #141618;
+    --bg4:       #1A1D20;
+    --copper:    #C77B3C;
+    --copper-dim:#7A4A22;
+    --copper-glow: rgba(199,123,60,0.15);
+    --blue:      #4A9EBF;
+    --blue-dim:  #2A6A88;
+    --red:       #D94444;
+    --red-dim:   #8B2A2A;
+    --green:     #3DAA6A;
+    --text:      #D8D4CC;
+    --text-dim:  #7A7570;
+    --text-faint:#3A3630;
+    --mono:      'Share Tech Mono', monospace;
+    --sans:      'Barlow', sans-serif;
+    --cond:      'Barlow Condensed', sans-serif;
+    --border:    rgba(199,123,60,0.2);
+    --border-dim: rgba(255,255,255,0.06);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  html, body {
+    width:100%; height:100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    overflow: hidden;
+  }
+
+  /* ─── LAYOUT ─────────────────────────────────────── */
+  #app {
+    display: flex;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  #main-panel {
+    flex: 0 0 70%;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--border-dim);
+    overflow: hidden;
+  }
+
+  #sidebar {
+    flex: 0 0 30%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg2);
+  }
+
+  /* ─── PROGRESS HEADER ────────────────────────────── */
+  #progress-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 24px;
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border-dim);
+    flex-shrink: 0;
+  }
+
+  #batch-id {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--copper);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  #step-counter {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--text);
+    margin-left: auto;
+    letter-spacing: 1px;
+  }
+
+  #phase-label {
+    font-family: var(--cond);
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--blue);
+    background: rgba(74,158,191,0.1);
+    padding: 3px 10px;
+    border: 1px solid var(--blue-dim);
+  }
+
+  #progress-bar-wrap {
+    flex: 1;
+    height: 3px;
+    background: var(--bg4);
+    border-radius: 0;
+  }
+
+  #progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--copper-dim), var(--copper));
+    transition: width 0.4s ease;
+  }
+
+  /* ─── STEP CONTENT ───────────────────────────────── */
+  #step-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 32px 40px 24px;
+    position: relative;
+  }
+
+  #step-content::-webkit-scrollbar { width: 4px; }
+  #step-content::-webkit-scrollbar-track { background: transparent; }
+  #step-content::-webkit-scrollbar-thumb { background: var(--copper-dim); }
+
+  .step-slide { display: none; }
+  .step-slide.active { display: block; animation: fadeSlide 0.25s ease; }
+
+  @keyframes fadeSlide {
+    from { opacity:0; transform: translateX(8px); }
+    to   { opacity:1; transform: translateX(0); }
+  }
+
+  .step-number {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .step-title {
+    font-family: var(--cond);
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text);
+    line-height: 1.1;
+    margin-bottom: 24px;
+  }
+
+  .step-critical .step-title {
+    color: var(--copper);
+    text-shadow: 0 0 40px rgba(199,123,60,0.3);
+  }
+
+  .step-critical {
+    background: rgba(199,123,60,0.04);
+    border: 1px solid rgba(199,123,60,0.25);
+    margin: -32px -40px -24px;
+    padding: 32px 40px 24px;
+  }
+
+  .step-instructions {
+    font-size: 18px;
+    line-height: 1.7;
+    color: var(--text);
+    font-weight: 300;
+  }
+
+  .step-instructions ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  .step-instructions ul li {
+    padding: 6px 0 6px 20px;
+    border-left: 2px solid var(--text-faint);
+    margin-bottom: 8px;
+    position: relative;
+  }
+
+  .step-instructions ul li::before {
+    content: '›';
+    position: absolute;
+    left: 6px;
+    color: var(--copper-dim);
+    font-size: 16px;
+  }
+
+  .step-instructions strong {
+    color: var(--copper);
+    font-family: var(--mono);
+    font-weight: normal;
+    font-size: 16px;
+  }
+
+  .step-instructions .measurement {
+    font-family: var(--mono);
+    color: var(--blue);
+    font-size: 17px;
+    background: rgba(74,158,191,0.08);
+    padding: 0 6px;
+    border-radius: 2px;
+  }
+
+  .step-note {
+    margin-top: 20px;
+    padding: 12px 16px;
+    background: rgba(74,158,191,0.06);
+    border-left: 3px solid var(--blue-dim);
+    font-size: 16px;
+    color: var(--blue);
+    font-family: var(--mono);
+    line-height: 1.6;
+  }
+
+  .step-note::before { content: '// NOTE: '; opacity: 0.6; }
+
+  .warning-banner {
+    margin-bottom: 24px;
+    padding: 14px 20px;
+    background: rgba(217,68,68,0.08);
+    border: 1px solid var(--red-dim);
+    border-left: 4px solid var(--red);
+    font-size: 17px;
+    color: #E87070;
+    line-height: 1.6;
+    font-weight: 400;
+  }
+
+  .warning-banner.amber {
+    background: rgba(199,123,60,0.08);
+    border-color: var(--copper-dim);
+    border-left-color: var(--copper);
+    color: var(--copper);
+  }
+
+  .warning-icon { font-size: 20px; margin-right: 8px; }
+
+  /* QC Checklist */
+  .qc-list { list-style: none; padding: 0; }
+  .qc-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 16px;
+    margin-bottom: 6px;
+    background: var(--bg3);
+    border: 1px solid var(--border-dim);
+    font-size: 18px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .qc-list li:hover { background: var(--bg4); }
+  .qc-list li.checked { border-color: var(--green); background: rgba(61,170,106,0.06); }
+  .qc-check { font-family: var(--mono); font-size: 16px; color: var(--text-dim); width: 24px; flex-shrink: 0; }
+  .qc-list li.checked .qc-check { color: var(--green); }
+  .qc-label { flex: 1; }
+  .qc-pass { color: var(--green); font-family: var(--mono); font-size: 14px; }
+  .qc-fail { color: var(--red); font-family: var(--mono); font-size: 14px; }
+
+  /* pH scale visual */
+  .ph-scale {
+    margin: 20px 0;
+    padding: 16px;
+    background: var(--bg3);
+    border: 1px solid var(--border-dim);
+  }
+  .ph-scale-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .ph-bar-wrap { position: relative; height: 28px; background: linear-gradient(90deg,#D94444 0%,#C77B3C 20%,#4A9EBF 40%,#3DAA6A 55%,#4A9EBF 75%,#7B5EBF 100%); border-radius: 2px; }
+  .ph-target-zone {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    left: calc((5.5-4)/(8-4) * 100%);
+    width: calc((6.0-5.5)/(8-4) * 100%);
+    background: rgba(61,170,106,0.4);
+    border: 2px solid var(--green);
+    border-radius: 2px;
+  }
+  .ph-target-label {
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--green);
+    white-space: nowrap;
+  }
+  .ph-ticks {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  /* ─── NAVIGATION ─────────────────────────────────── */
+  #nav-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 24px;
+    background: var(--bg3);
+    border-top: 1px solid var(--border-dim);
+    flex-shrink: 0;
+  }
+
+  .nav-btn {
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 2px;
+    padding: 10px 24px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--copper);
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nav-btn:hover { background: var(--copper-glow); border-color: var(--copper); }
+  .nav-btn:disabled { opacity: 0.2; cursor: default; }
+  .nav-btn:disabled:hover { background: transparent; }
+
+  #nav-step-dots {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .nav-dot {
+    width: 8px; height: 8px;
+    background: var(--text-faint);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .nav-dot.active { background: var(--copper); transform: scale(1.3); }
+  .nav-dot.visited { background: var(--copper-dim); }
+
+  #kbd-legend {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-faint);
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+  kbd {
+    background: var(--bg4);
+    border: 1px solid var(--text-faint);
+    padding: 1px 5px;
+    font-size: 10px;
+    font-family: var(--mono);
+  }
+
+  /* ─── SIDEBAR ────────────────────────────────────── */
+  .sidebar-section {
+    border-bottom: 1px solid var(--border-dim);
+    flex-shrink: 0;
+  }
+
+  .sidebar-header {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    padding: 10px 16px 8px;
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border-dim);
+  }
+
+  /* Process overview */
+  #step-overview {
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 6px 0;
+  }
+  #step-overview::-webkit-scrollbar { width: 3px; }
+  #step-overview::-webkit-scrollbar-thumb { background: var(--copper-dim); }
+
+  .overview-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 14px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-dim);
+    transition: all 0.15s;
+    font-family: var(--sans);
+    font-weight: 400;
+    line-height: 1.3;
+  }
+
+  .overview-item:hover { background: var(--bg4); color: var(--text); }
+
+  .overview-item.current {
+    color: var(--copper);
+    background: rgba(199,123,60,0.08);
+    border-left: 3px solid var(--copper);
+    padding-left: 11px;
+  }
+
+  .overview-item.visited { color: var(--text-dim); }
+
+  .ov-num {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-faint);
+    width: 22px;
+    flex-shrink: 0;
+    text-align: right;
+  }
+  .overview-item.current .ov-num { color: var(--copper); }
+
+  /* Ingredient card */
+  #ingredient-card {
+    padding: 12px 14px;
+    background: var(--bg2);
+  }
+
+  .ingredient-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--copper);
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+  .ingredient-subtitle {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-faint);
+    margin-bottom: 12px;
+    letter-spacing: 1px;
+  }
+
+  .ingredient-row {
+    display: flex;
+    align-items: baseline;
+    gap: 0;
+    margin-bottom: 5px;
+    font-family: var(--mono);
+    font-size: 14px;
+  }
+  .ing-name {
+    color: var(--text-dim);
+    width: 82px;
+    flex-shrink: 0;
+    font-size: 13px;
+  }
+  .ing-dots {
+    flex: 1;
+    border-bottom: 1px dotted var(--text-faint);
+    margin: 0 6px 3px;
+  }
+  .ing-amount {
+    color: var(--blue);
+    white-space: nowrap;
+  }
+  .ing-special { color: var(--copper); }
+
+  .ing-divider {
+    height: 1px;
+    background: var(--border-dim);
+    margin: 8px 0;
+  }
+
+  .ing-ph {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--green);
+    margin-top: 4px;
+  }
+
+  /* Timer */
+  #timer-section {
+    padding: 14px;
+  }
+
+  #timer-display {
+    font-family: var(--mono);
+    font-size: 48px;
+    color: var(--copper);
+    letter-spacing: 4px;
+    text-align: center;
+    padding: 10px 0;
+    text-shadow: 0 0 20px rgba(199,123,60,0.3);
+  }
+
+  #timer-display.running { color: var(--green); text-shadow: 0 0 20px rgba(61,170,106,0.3); }
+  #timer-display.done { color: var(--red); animation: timerFlash 0.5s ease infinite alternate; }
+  #timer-display.inactive { color: var(--text-faint); text-shadow: none; }
+
+  @keyframes timerFlash {
+    from { opacity: 1; text-shadow: 0 0 30px rgba(217,68,68,0.5); }
+    to { opacity: 0.5; text-shadow: none; }
+  }
+
+  #timer-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-faint);
+    text-align: center;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  #timer-label.active { color: var(--copper); }
+
+  #timer-controls {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 10px;
+  }
+
+  .timer-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    padding: 7px 16px;
+    background: transparent;
+    border: 1px solid var(--border-dim);
+    color: var(--text-dim);
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.15s;
+  }
+  .timer-btn:hover { border-color: var(--copper); color: var(--copper); }
+  .timer-btn.primary { border-color: var(--copper); color: var(--copper); }
+  .timer-btn.primary:hover { background: var(--copper-glow); }
+  #timer-hint {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-faint);
+    text-align: center;
+    margin-top: 6px;
+    letter-spacing: 1px;
+  }
+
+  /* Batch Log */
+  #batch-log-section {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 14px;
+  }
+  #batch-log-section::-webkit-scrollbar { width: 3px; }
+  #batch-log-section::-webkit-scrollbar-thumb { background: var(--copper-dim); }
+
+  .log-field {
+    margin-bottom: 10px;
+  }
+
+  .log-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+
+  .log-input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border-dim);
+    border-radius: 0;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 6px 10px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .log-input:focus { border-color: var(--copper); background: var(--bg4); }
+
+  .log-textarea {
+    min-height: 60px;
+    resize: vertical;
+  }
+
+  .log-toggle-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .log-toggle {
+    flex: 1;
+    padding: 6px;
+    background: var(--bg3);
+    border: 1px solid var(--border-dim);
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    text-align: center;
+    text-transform: uppercase;
+    transition: all 0.15s;
+  }
+  .log-toggle.selected-yes { border-color: var(--green); color: var(--green); background: rgba(61,170,106,0.06); }
+  .log-toggle.selected-no { border-color: var(--red-dim); color: var(--red); background: rgba(217,68,68,0.06); }
+
+  #export-btn {
+    width: 100%;
+    margin-top: 12px;
+    padding: 10px;
+    background: transparent;
+    border: 1px solid var(--copper);
+    color: var(--copper);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  #export-btn:hover { background: var(--copper-glow); }
+
+  /* ─── PRINT STYLES ───────────────────────────────── */
+  @media print {
+    #app { display: none !important; }
+    #print-view { display: block !important; }
+  }
+
+  #print-view {
+    display: none;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    line-height: 1.8;
+    padding: 40px;
+    color: #000;
+    background: #fff;
+  }
+
+  #print-view h1 { font-size: 20px; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 20px; }
+  #print-view table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  #print-view td { padding: 6px 12px; border: 1px solid #ccc; }
+  #print-view td:first-child { font-weight: bold; width: 40%; background: #f5f5f5; }
+
+  /* Scan effect overlay */
+  #scan-line {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(199,123,60,0.15), transparent);
+    animation: scanDown 8s linear infinite;
+    pointer-events: none;
+    z-index: 1000;
+  }
+  @keyframes scanDown {
+    from { top: 0; }
+    to { top: 100vh; }
+  }
+
+  /* Subtle noise texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.4;
+  }
+</style>
+</head>
+<body>
+
+<div id="scan-line"></div>
+
+<!-- PRINT VIEW (hidden except when printing) -->
+<div id="print-view">
+  <h1>LUMINA PRODUCTION COCKPIT — BATCH LOG</h1>
+  <table id="print-table">
+    <tr><td>Batch ID</td><td id="p-batch-id"></td></tr>
+    <tr><td>Date</td><td id="p-date"></td></tr>
+    <tr><td>Units Produced</td><td id="p-units"></td></tr>
+    <tr><td>GHK-Cu Vial(s) Used</td><td id="p-ghk-vials"></td></tr>
+    <tr><td>Starting pH</td><td id="p-ph-start"></td></tr>
+    <tr><td>Drops Citric Acid Added</td><td id="p-drops-citric"></td></tr>
+    <tr><td>Drops NaOH Added</td><td id="p-drops-naoh"></td></tr>
+    <tr><td>Final pH</td><td id="p-ph-final"></td></tr>
+    <tr><td>QC All Passed</td><td id="p-qc"></td></tr>
+    <tr><td>Cloudiness After Optiphen</td><td id="p-cloudy"></td></tr>
+    <tr><td>Issues / Notes</td><td id="p-notes"></td></tr>
+  </table>
+</div>
+
+<div id="app">
+
+  <!-- ══════════════════════════════════════════════ -->
+  <!-- MAIN PANEL                                     -->
+  <!-- ══════════════════════════════════════════════ -->
+  <div id="main-panel">
+
+    <!-- Progress Header -->
+    <div id="progress-header">
+      <span id="batch-id">LUMINA-001-R</span>
+      <span id="phase-label">PRE-PRODUCTION</span>
+      <div id="progress-bar-wrap">
+        <div id="progress-bar-fill" style="width:0%"></div>
+      </div>
+      <span id="step-counter">STEP 0 OF 11</span>
+    </div>
+
+    <!-- Step Content -->
+    <div id="step-content">
+
+      <!-- ─── STEP 0 ─────────────────── -->
+      <div class="step-slide active" data-step="0" data-timer="0" data-phase="PRE-PRODUCTION">
+        <div class="step-number">STEP 0 · PRE-PRODUCTION</div>
+        <div class="step-title">WORKSPACE SETUP</div>
+        <div class="step-instructions">
+          <ul>
+            <li>Clear <strong>3×7 ft table</strong>. Lay down 2 layers of paper towels as work mat.</li>
+            <li><strong>AC on</strong> — humidity is the enemy of your powders.</li>
+            <li>Sanitize <strong>ALL equipment</strong>: beakers, syringes, stirring rods, vials, ramekins.<br>
+              Method: Dish soap + hot water → rinse → distilled water rinse → spray 70% IPA → air dry <span class="measurement">10 min minimum</span>.</li>
+            <li>Label <strong>4 syringes</strong> with painter's tape:<br>
+              <span class="measurement">WATER (5mL) · BULK (5mL) · GHK-Cu ONLY (1mL insulin) · pH (1mL)</span></li>
+            <li>Place scale <strong>center of workspace</strong>, tare to <span class="measurement">0.00g</span>.</li>
+            <li>Line up <strong>ALL ingredients</strong> (don't open yet — just stage them visibly).</li>
+            <li><strong>Calibrate pH meter:</strong> pH 7.0 buffer first, then pH 4.0 buffer. Two-point calibration.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ─── STEP 1 ─────────────────── -->
+      <div class="step-slide" data-step="1" data-timer="0" data-phase="PRE-PRODUCTION">
+        <div class="step-number">STEP 1 · PRE-PRODUCTION</div>
+        <div class="step-title">PREPARE pH SOLUTIONS</div>
+        <div class="warning-banner">
+          <span class="warning-icon">⚠️</span>
+          NaOH is caustic. Always add pellets <strong>TO water</strong>, never reverse. If skin contact, rinse immediately with water. Use <strong>PLASTIC containers only</strong> — NaOH etches glass.
+        </div>
+        <div class="step-instructions">
+          <ul>
+            <li><strong>pH DOWN — Citric Acid 10%:</strong><br>
+              <span class="measurement">10g</span> citric acid powder + <span class="measurement">90g</span> distilled water. Stir until clear.<br>
+              Label dropper: <em>"pH DOWN — 10% Citric Acid — [DATE]"</em></li>
+            <li><strong>pH UP — NaOH 5%:</strong><br>
+              Pour <span class="measurement">95g</span> distilled water into <strong>PLASTIC cup first</strong>. Then slowly add <span class="measurement">5g</span> NaOH pellets <strong>WHILE STIRRING</strong>.<br>
+              Never water onto pellets. Solution will get hot — this is normal.<br>
+              Let cool <strong>completely</strong> before use. Transfer to PLASTIC dropper.<br>
+              Label: <em>"CAUSTIC — pH UP — 5% NaOH — [DATE]"</em></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ─── STEP 2 ─────────────────── -->
+      <div class="step-slide" data-step="2" data-timer="120" data-timer-label="GHK-Cu Rolling Time" data-phase="PRE-PRODUCTION">
+        <div class="step-number">STEP 2 · PRE-PRODUCTION</div>
+        <div class="step-title">RECONSTITUTE GHK-Cu (2 VIALS)</div>
+        <div class="warning-banner">
+          <span class="warning-icon">⚠️</span>
+          <strong>Never shake GHK-Cu vials</strong> — only gentle rolling. Shaking causes foaming and peptide degradation.
+        </div>
+        <div class="step-instructions">
+          <ul>
+            <li>You need <span class="measurement">2.0mL</span> of stock for this batch. One vial = <span class="measurement">2.0mL</span>.<br>
+              Reconstitute <strong>2 vials</strong> — gives <span class="measurement">4.0mL</span> total, <span class="measurement">2.0mL</span> leftover for Daily batch.</li>
+            <li><strong>Per vial:</strong><br>
+              Wipe rubber stopper with alcohol swab → draw <span class="measurement">2.0mL</span> BAC water with WATER syringe → inject slowly down <strong>inside wall of vial</strong> (not onto powder) → <strong>DO NOT SHAKE</strong> → roll gently between palms <span class="measurement">60 sec</span> → let sit <span class="measurement">2 min</span> → roll again <span class="measurement">30 sec</span> → should be clear with <strong>faint blue tint</strong>.</li>
+            <li>Label each: <em>"GHK-Cu Stock — 25mg/mL — [DATE]"</em></li>
+            <li><strong>Refrigerate both.</strong> Pull out <span class="measurement">20 min</span> before Step 8 so they warm to room temp.</li>
+          </ul>
+        </div>
+        <div class="step-note">Timer below is for rolling time per vial. Run once per vial.</div>
+      </div>
+
+      <!-- ─── STEP 3 ─────────────────── -->
+      <div class="step-slide" data-step="3" data-timer="240" data-timer-label="HA Dissolution Stir Time" data-phase="PRODUCTION">
+        <div class="step-number">STEP 3 · PRODUCTION</div>
+        <div class="step-title">WARM WATER BASE + DISSOLVE HA</div>
+        <div class="step-instructions">
+          <ul>
+            <li>Place 250mL beaker on scale. Tare to <span class="measurement">0.00g</span>.</li>
+            <li>Add distilled water until scale reads <span class="measurement">84.8g</span>. Remove from scale.</li>
+            <li>Microwave in <span class="measurement">15-second bursts</span> until warm bath temp (~<span class="measurement">40°C</span>). Test: back of wrist on beaker — warm but not hot. Usually 3–4 rounds. Swirl between bursts.</li>
+            <li>While water warms: weigh <span class="measurement">0.2g</span> HA powder into covered ramekin.</li>
+            <li><strong>Add HA to warm water:</strong> sprinkle slowly while stirring. Don't dump — causes clumps.</li>
+            <li>Stir continuously <span class="measurement">3–4 minutes</span> until slightly viscous, completely clear, no white specks.</li>
+          </ul>
+        </div>
+        <div class="step-note">If you see white specks after 4 min, keep stirring. HA clumps are stubborn. Can take up to 10 min on Batch 001.</div>
+      </div>
+
+      <!-- ─── STEP 4 ─────────────────── -->
+      <div class="step-slide" data-step="4" data-timer="900" data-timer-label="Estimated Cool Time — Check After" data-phase="PRODUCTION">
+        <div class="step-number">STEP 4 · PRODUCTION</div>
+        <div class="step-title">COOL TO ROOM TEMP — DO NOT SKIP</div>
+        <div class="warning-banner amber">
+          <span class="warning-icon">⚠️</span>
+          GHK-Cu goes in at Step 8. If you rush this cooling, you'll degrade your most expensive ingredient when you get there.
+        </div>
+        <div class="step-instructions">
+          <ul>
+            <li>Set beaker on counter away from scale.</li>
+            <li>Wait <span class="measurement">10–20 minutes</span>. Use this time to pre-measure your actives into ramekins.</li>
+            <li><strong>Temperature test:</strong> press back of hand flat on beaker. Must feel completely neutral — not warm, not cold. Same as room temperature.</li>
+            <li><strong>Do NOT proceed</strong> until truly room temp. GHK-Cu degrades above <span class="measurement">50°C</span>. Even "slightly warm" is too warm.</li>
+          </ul>
+        </div>
+        <div class="step-note">Timer is an estimate. Trust the hand test, not the timer.</div>
+      </div>
+
+      <!-- ─── STEP 5 ─────────────────── -->
+      <div class="step-slide" data-step="5" data-timer="30" data-timer-label="Glycerin Stir Time" data-phase="PRODUCTION">
+        <div class="step-number">STEP 5 · PRODUCTION</div>
+        <div class="step-title">ADD GLYCERIN</div>
+        <div class="step-instructions">
+          <ul>
+            <li>Measure <span class="measurement">3.0g</span> Vegetable Glycerin (BULK syringe or scale).</li>
+            <li>Add to beaker.</li>
+            <li>Stir <span class="measurement">30 seconds</span> until fully incorporated.</li>
+            <li>Cross-contamination risk: <span style="color:var(--green)">LOW</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ─── STEP 6 ─────────────────── -->
+      <div class="step-slide" data-step="6" data-timer="120" data-timer-label="Final Homogenizing Stir" data-phase="PRODUCTION">
+        <div class="step-number">STEP 6 · PRODUCTION</div>
+        <div class="step-title">ADD ALOE VERA + CENTELLA</div>
+        <div class="warning-banner">
+          <span class="warning-icon">🔴</span>
+          <strong>SMELL YOUR ALOE.</strong> Sour or off = toss it. No second chances. Contaminated aloe will ruin the entire batch.
+        </div>
+        <div class="step-instructions">
+          <ul>
+            <li><strong>ALOE (<span class="measurement">3.0g</span>):</strong> Smell the bottle first. Fresh = cucumber/herbal. Sour or fermented = <strong>DISCARD, do not use</strong>. Draw with clean syringe. Add to beaker. Stir <span class="measurement">30 sec</span>. Cap aloe bottle immediately.</li>
+            <li><strong>CENTELLA (<span class="measurement">5.0g</span>):</strong> Measure with BULK syringe or scale. Add to beaker. Stir <span class="measurement">1 full minute</span> — centella takes longer to homogenize.</li>
+            <li>Stir full batch <span class="measurement">2 minutes</span> until visually uniform — no streaks, no layers.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ─── STEP 7 ─────────────────── -->
+      <div class="step-slide" data-step="7" data-timer="0" data-phase="PRODUCTION">
+        <div class="step-number">STEP 7 · PRODUCTION</div>
+        <div class="step-title">pH ADJUSTMENT — TARGET 5.5–6.0</div>
+        <div class="warning-banner amber">
+          <span class="warning-icon">⚠️</span>
+          First-timer tip: you WILL overshoot. Be patient. <strong>1 drop at a time</strong> when close. Wait the full <span class="measurement">60 seconds</span> before re-reading.
+        </div>
+        <div class="ph-scale">
+          <div class="ph-scale-label">pH REFERENCE SCALE · 4.0 — 8.0</div>
+          <div class="ph-bar-wrap">
+            <div class="ph-target-zone">
+              <span class="ph-target-label">TARGET: 5.5–6.0</span>
+            </div>
+          </div>
+          <div class="ph-ticks">
+            <span>4.0</span><span>4.5</span><span>5.0</span><span>5.5</span><span>6.0</span><span>6.5</span><span>7.0</span><span>7.5</span><span>8.0</span>
+          </div>
+        </div>
+        <div class="step-instructions">
+          <ul>
+            <li>Rinse pH probe with distilled water. Blot dry (don't rub).</li>
+            <li>Dip probe into beaker. Wait <span class="measurement">20–30 sec</span> for reading to stabilize.</li>
+            <li><strong>If pH ABOVE 6.0</strong> (too alkaline): Add citric acid (pH DOWN), <span class="measurement">3 drops</span> at a time. Stir <span class="measurement">30 sec</span>. Wait <span class="measurement">60 sec</span>. Re-read. Repeat.</li>
+            <li><strong>If pH BELOW 5.5</strong> (too acidic): Add NaOH 5% (pH UP), <span class="measurement">2 drops</span> at a time. Stir <span class="measurement">30 sec</span>. Wait <span class="measurement">60 sec</span>. Re-read. Repeat.</li>
+            <li>When within 0.3 of target, switch to <span class="measurement">1 DROP</span> at a time.</li>
+            <li>Record: Starting pH → drops added → Final pH (enter in batch log →).</li>
+            <li><strong>Do NOT proceed</strong> until pH is confirmed <span class="measurement">5.5–6.0</span>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ─── STEP 8 ─────────────────── -->
+      <div class="step-slide step-critical" data-step="8" data-timer="120" data-timer-label="GHK-Cu Gentle Stir" data-phase="PRODUCTION">
+        <div class="step-number">STEP 8 · PRODUCTION · ⚠ CRITICAL</div>
+        <div class="step-title">🔶 ADD GHK-Cu — FULL FOCUS</div>
+        <div class="warning-banner">
+          <span class="warning-icon">🔴🔴</span>
+          <strong>FULL FOCUS.</strong> This is ~$45 worth of peptide. Slow circles only. No heat after this. If the batch is even slightly warm, <strong>STOP AND WAIT</strong>.
+        </div>
+        <div class="step-instructions">
+          <ul>
+            <li><strong>STOP everything else. Full attention here.</strong></li>
+            <li>Confirm: GHK-Cu stock vial is at room temperature (out of fridge <span class="measurement">20+ min</span>).</li>
+            <li>Confirm: Batch in beaker is at room temperature (back of hand test).</li>
+            <li>Wipe rubber stopper with fresh alcohol swab. Let dry <span class="measurement">15 sec</span>.</li>
+            <li>Using <strong>GHK-Cu ONLY</strong> insulin syringe: draw to exactly <span class="measurement">200-unit mark (2.0mL)</span>.</li>
+            <li>Hold syringe vertical. Tap out air bubbles. Push plunger until first drop at tip.</li>
+            <li>Hold syringe over beaker. Tilt so liquid runs <strong>DOWN THE INSIDE WALL</strong> — not dropped into center.</li>
+            <li>Depress plunger slowly.</li>
+            <li>Stir gently in <strong>slow circles</strong> for exactly <span class="measurement">2 full minutes</span>. No aggressive stirring.</li>
+            <li>Look for: <strong>faint blue tint</strong> in liquid = correct.</li>
+            <li style="color:var(--red); font-weight:500;">🚫 NO HEAT AFTER THIS POINT. EVER.</li>
+            <li>Log vial used. Refrigerate remaining stock immediately.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ─── STEP 9 ─────────────────── -->
+      <div class="step-slide" data-step="9" data-timer="240" data-timer-label="Stir 2 min + Rest 2 min" data-phase="PRODUCTION">
+        <div class="step-number">STEP 9 · PRODUCTION</div>
+        <div class="step-title">ADD OPTIPHEN PLUS — LAST STEP ALWAYS</div>
+        <div class="step-instructions">
+          <ul>
+            <li>Weigh <span class="measurement">1.0g</span> Optiphen Plus using scale + BULK syringe.</li>
+            <li>Add slowly while stirring gently.</li>
+            <li>Stir gently for <span class="measurement">2 full minutes</span>.</li>
+            <li>Let sit <span class="measurement">2 minutes</span> without stirring.</li>
+            <li>Temporary cloudiness is <strong style="color:var(--blue)">NORMAL</strong> — this is Optiphen emulsifying into the water base.</li>
+            <li>Should clear within <span class="measurement">5 minutes</span>. If still cloudy after <span class="measurement">10 min</span>: stir <span class="measurement">2 more min</span>, wait <span class="measurement">2 more min</span>. Still cloudy = troubleshoot.</li>
+          </ul>
+        </div>
+        <div class="step-note">Timer: 2 min stir + 2 min rest = 4 min total. Timer below covers the full 4 minutes.</div>
+      </div>
+
+      <!-- ─── STEP 10 ────────────────── -->
+      <div class="step-slide" data-step="10" data-timer="0" data-phase="POST-PRODUCTION">
+        <div class="step-number">STEP 10 · POST-PRODUCTION</div>
+        <div class="step-title">QUALITY CONTROL — ALL 7 MUST PASS</div>
+        <div class="warning-banner">
+          <span class="warning-icon">⚠️</span>
+          Do NOT bottle a failing batch. If any check fails, troubleshoot before proceeding.
+        </div>
+        <div class="step-instructions">
+          <ul class="qc-list" id="qc-checklist">
+            <li data-qc="0">
+              <span class="qc-check">[ ]</span>
+              <span class="qc-label"><strong>COLOR</strong> — Clear to faint blue <span class="qc-pass">✅</span></span>
+              <span class="qc-fail">Brown/yellow/murky = DISCARD</span>
+            </li>
+            <li data-qc="1">
+              <span class="qc-check">[ ]</span>
+              <span class="qc-label"><strong>CLARITY</strong> — Fully clear <span class="qc-pass">✅</span></span>
+              <span class="qc-fail">Persistent cloudiness = DISCARD</span>
+            </li>
+            <li data-qc="2">
+              <span class="qc-check">[ ]</span>
+              <span class="qc-label"><strong>SEPARATION</strong> — No layers <span class="qc-pass">✅</span></span>
+              <span class="qc-fail">Visible layers = re-stir, persists = DISCARD</span>
+            </li>
+            <li data-qc="3">
+              <span class="qc-check">[ ]</span>
+              <span class="qc-label"><strong>TEXTURE</strong> — Smooth, slight viscosity from HA <span class="qc-pass">✅</span></span>
+              <span class="qc-fail">Gritty = keep stirring</span>
+            </li>
+            <li data-qc="4">
+              <span class="qc-check">[ ]</span>
+              <span class="qc-label"><strong>ODOR</strong> — Neutral to very mild <span class="qc-pass">✅</span></span>
+              <span class="qc-fail">Sharp/sour/rancid = DISCARD</span>
+            </li>
+            <li data-qc="5">
+              <span class="qc-check">[ ]</span>
+              <span class="qc-label"><strong>pH</strong> — 5.5–6.0 confirmed in Step 7 <span class="qc-pass">✅</span></span>
+              <span class="qc-fail">Outside range = adjust before bottling</span>
+            </li>
+            <li data-qc="6">
+              <span class="qc-check">[ ]</span>
+              <span class="qc-label"><strong>VOLUME</strong> — ~100mL visually <span class="qc-pass">✅</span></span>
+              <span class="qc-fail">Significantly less = investigate</span>
+            </li>
+          </ul>
+        </div>
+        <div class="step-note">Click each row to check off. All 7 must be checked before bottling.</div>
+      </div>
+
+      <!-- ─── STEP 11 ────────────────── -->
+      <div class="step-slide" data-step="11" data-timer="0" data-phase="POST-PRODUCTION">
+        <div class="step-number">STEP 11 · POST-PRODUCTION</div>
+        <div class="step-title">BOTTLE — 20 × 5mL VIALS</div>
+        <div class="step-instructions">
+          <ul>
+            <li>Line up all <span class="measurement">20</span> sanitized amber 5mL vials. Caps off, sitting next to their vials.</li>
+            <li>Tare scale with one empty vial. This is your zero.</li>
+            <li>Fill first vial with BULK syringe. Weigh: <span class="measurement">5mL serum ≈ 5g</span>. This is your calibration target.</li>
+            <li>Fill each vial to calibration weight. Leave <span class="measurement">3–4mm</span> air gap at top.</li>
+            <li><strong>FILL ONE → CAP ONE → NEXT.</strong> Do not fill all 20 then go back. Houston humidity.</li>
+            <li>Wipe outside of each capped vial clean.</li>
+            <li><strong>Label each vial:</strong>
+              <ul style="margin-top:8px; margin-left:8px;">
+                <li>Lumina Recovery Serum</li>
+                <li>Batch: <span class="measurement">LUMINA-001-R</span></li>
+                <li>Date Made: [TODAY]</li>
+                <li>Exp: [9 months from today]</li>
+                <li>Actives: <span class="measurement">GHK-Cu 0.1% · HA · Centella</span></li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+        <div class="step-note">Batch 001 rule: Use on yourself first. Then closest trusted people. Do not sell Batch 001.</div>
+      </div>
+
+    </div><!-- /step-content -->
+
+    <!-- Navigation Bar -->
+    <div id="nav-bar">
+      <button class="nav-btn" id="btn-prev" onclick="navigate(-1)" disabled>← PREV</button>
+      <div id="nav-step-dots"></div>
+      <button class="nav-btn" id="btn-next" onclick="navigate(1)">NEXT →</button>
+      <div id="kbd-legend"><kbd>←</kbd><kbd>→</kbd> Steps &nbsp;|&nbsp; <kbd>Space</kbd> Timer &nbsp;|&nbsp; <kbd>R</kbd> Reset</div>
+    </div>
+
+  </div><!-- /main-panel -->
+
+  <!-- ══════════════════════════════════════════════ -->
+  <!-- SIDEBAR                                        -->
+  <!-- ══════════════════════════════════════════════ -->
+  <div id="sidebar">
+
+    <!-- Process Overview -->
+    <div class="sidebar-section">
+      <div class="sidebar-header">// PROCESS OVERVIEW</div>
+      <div id="step-overview">
+        <!-- generated by JS -->
+      </div>
+    </div>
+
+    <!-- Ingredient Quick Reference -->
+    <div class="sidebar-section">
+      <div class="sidebar-header">// QUICK REFERENCE · BATCH</div>
+      <div id="ingredient-card">
+        <div class="ingredient-title">RECOVERY SERUM</div>
+        <div class="ingredient-subtitle">100mL → 20 × 5mL VIALS</div>
+        <div class="ingredient-row">
+          <span class="ing-name">Water</span>
+          <span class="ing-dots"></span>
+          <span class="ing-amount">84.8g</span>
+        </div>
+        <div class="ingredient-row">
+          <span class="ing-name">HA</span>
+          <span class="ing-dots"></span>
+          <span class="ing-amount">0.2g</span>
+        </div>
+        <div class="ingredient-row">
+          <span class="ing-name">Glycerin</span>
+          <span class="ing-dots"></span>
+          <span class="ing-amount">3.0g</span>
+        </div>
+        <div class="ingredient-row">
+          <span class="ing-name">Aloe</span>
+          <span class="ing-dots"></span>
+          <span class="ing-amount">3.0g</span>
+        </div>
+        <div class="ingredient-row">
+          <span class="ing-name">Centella</span>
+          <span class="ing-dots"></span>
+          <span class="ing-amount">5.0g</span>
+        </div>
+        <div class="ingredient-row">
+          <span class="ing-name">GHK-Cu</span>
+          <span class="ing-dots"></span>
+          <span class="ing-amount ing-special">2.0mL / 200u</span>
+        </div>
+        <div class="ingredient-row">
+          <span class="ing-name">Optiphen</span>
+          <span class="ing-dots"></span>
+          <span class="ing-amount" style="color:var(--copper)">1.0g LAST</span>
+        </div>
+        <div class="ing-divider"></div>
+        <div class="ing-ph">pH target: 5.5 – 6.0</div>
+      </div>
+    </div>
+
+    <!-- Timer -->
+    <div class="sidebar-section">
+      <div class="sidebar-header">// ACTIVE TIMER</div>
+      <div id="timer-section">
+        <div id="timer-label">NO TIMER THIS STEP</div>
+        <div id="timer-display" class="inactive">--:--</div>
+        <div id="timer-controls">
+          <button class="timer-btn primary" id="btn-timer-start" onclick="toggleTimer()">START</button>
+          <button class="timer-btn" id="btn-timer-reset" onclick="resetTimer()">RESET</button>
+        </div>
+        <div id="timer-hint"><kbd>Space</kbd> start/pause &nbsp; <kbd>R</kbd> reset</div>
+      </div>
+    </div>
+
+    <!-- Batch Log -->
+    <div class="sidebar-section" style="flex-shrink:0">
+      <div class="sidebar-header">// BATCH LOG</div>
+    </div>
+    <div id="batch-log-section">
+      <div class="log-field">
+        <div class="log-label">Batch ID</div>
+        <input class="log-input" id="log-batch-id" value="LUMINA-001-R">
+      </div>
+      <div class="log-field">
+        <div class="log-label">Date</div>
+        <input class="log-input" id="log-date">
+      </div>
+      <div class="log-field">
+        <div class="log-label">Units Produced</div>
+        <input class="log-input" id="log-units" value="20 × 5mL">
+      </div>
+      <div class="log-field">
+        <div class="log-label">GHK-Cu Vial(s) Used</div>
+        <input class="log-input" id="log-ghk-vials" placeholder="e.g. Vial #1, #2">
+      </div>
+      <div class="log-field">
+        <div class="log-label">Starting pH</div>
+        <input class="log-input" id="log-ph-start" placeholder="e.g. 6.4">
+      </div>
+      <div class="log-field">
+        <div class="log-label">Drops Citric Acid Added</div>
+        <input class="log-input" id="log-drops-citric" placeholder="e.g. 8">
+      </div>
+      <div class="log-field">
+        <div class="log-label">Drops NaOH Added</div>
+        <input class="log-input" id="log-drops-naoh" placeholder="e.g. 0">
+      </div>
+      <div class="log-field">
+        <div class="log-label">Final pH</div>
+        <input class="log-input" id="log-ph-final" placeholder="e.g. 5.7">
+      </div>
+      <div class="log-field">
+        <div class="log-label">QC All Passed</div>
+        <div class="log-toggle-row">
+          <button class="log-toggle" id="toggle-qc-yes" onclick="setToggle('qc','yes')">YES</button>
+          <button class="log-toggle" id="toggle-qc-no" onclick="setToggle('qc','no')">NO</button>
+        </div>
+      </div>
+      <div class="log-field">
+        <div class="log-label">Cloudiness After Optiphen</div>
+        <div class="log-toggle-row">
+          <button class="log-toggle" id="toggle-cloudy-yes" onclick="setToggle('cloudy','yes')">YES</button>
+          <button class="log-toggle" id="toggle-cloudy-no" onclick="setToggle('cloudy','no')">NO</button>
+        </div>
+      </div>
+      <div class="log-field">
+        <div class="log-label">Issues / Notes</div>
+        <textarea class="log-input log-textarea" id="log-notes" placeholder="Any deviations, observations, issues..."></textarea>
+      </div>
+      <button id="export-btn" onclick="exportLog()">⬡ PRINT / EXPORT LOG</button>
+    </div>
+
+  </div><!-- /sidebar -->
+
+</div><!-- /app -->
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+const TOTAL_STEPS = 12;
+let currentStep = 0;
+
+// Timer state
+let timerInterval = null;
+let timerRemaining = 0;
+let timerRunning = false;
+let timerDone = false;
+const stepTimers = {};   // seconds per step (0 = no timer)
+const stepTimerLabels = {};
+
+// QC state
+const qcChecked = Array(7).fill(false);
+
+// Toggle state
+const toggleState = { qc: null, cloudy: null };
+
+// Step names for overview
+const stepNames = [
+  "Workspace Setup",
+  "Prepare pH Solutions",
+  "Reconstitute GHK-Cu",
+  "Warm Water + Dissolve HA",
+  "Cool to Room Temp",
+  "Add Glycerin",
+  "Add Aloe + Centella",
+  "pH Adjustment",
+  "🔶 Add GHK-Cu",
+  "Add Optiphen Plus",
+  "Quality Control",
+  "Bottle — 20 Vials"
+];
+
+const phaseColors = {
+  "PRE-PRODUCTION": "#4A9EBF",
+  "PRODUCTION": "#C77B3C",
+  "POST-PRODUCTION": "#3DAA6A"
+};
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+function init() {
+  // Parse timers from data attributes
+  document.querySelectorAll('.step-slide').forEach(el => {
+    const s = parseInt(el.dataset.step);
+    stepTimers[s] = parseInt(el.dataset.timer) || 0;
+    stepTimerLabels[s] = el.dataset.timerLabel || '';
+  });
+
+  // Set today's date
+  const today = new Date();
+  document.getElementById('log-date').value = today.toLocaleDateString('en-US', {
+    year:'numeric', month:'2-digit', day:'2-digit'
+  });
+
+  buildOverview();
+  buildDots();
+  renderStep(0);
+
+  // QC click handlers
+  document.querySelectorAll('.qc-list li').forEach(li => {
+    li.addEventListener('click', () => {
+      const i = parseInt(li.dataset.qc);
+      qcChecked[i] = !qcChecked[i];
+      li.classList.toggle('checked', qcChecked[i]);
+      li.querySelector('.qc-check').textContent = qcChecked[i] ? '[✓]' : '[ ]';
+    });
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// OVERVIEW
+// ═══════════════════════════════════════════════════════════
+function buildOverview() {
+  const el = document.getElementById('step-overview');
+  el.innerHTML = '';
+  stepNames.forEach((name, i) => {
+    const div = document.createElement('div');
+    div.className = 'overview-item';
+    div.id = `ov-${i}`;
+    div.onclick = () => goToStep(i);
+    div.innerHTML = `<span class="ov-num">${i.toString().padStart(2,'0')}</span><span>${name}</span>`;
+    el.appendChild(div);
+  });
+}
+
+function updateOverview(step) {
+  document.querySelectorAll('.overview-item').forEach((el, i) => {
+    el.classList.remove('current', 'visited');
+    if (i === step) el.classList.add('current');
+    else if (i < step) el.classList.add('visited');
+  });
+  // Scroll to current
+  const cur = document.getElementById(`ov-${step}`);
+  if (cur) cur.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+// ═══════════════════════════════════════════════════════════
+// DOTS
+// ═══════════════════════════════════════════════════════════
+function buildDots() {
+  const wrap = document.getElementById('nav-step-dots');
+  wrap.innerHTML = '';
+  for (let i = 0; i < TOTAL_STEPS; i++) {
+    const d = document.createElement('div');
+    d.className = 'nav-dot';
+    d.id = `dot-${i}`;
+    d.onclick = () => goToStep(i);
+    d.title = stepNames[i];
+    wrap.appendChild(d);
+  }
+}
+
+function updateDots(step) {
+  document.querySelectorAll('.nav-dot').forEach((d, i) => {
+    d.classList.remove('active', 'visited');
+    if (i === step) d.classList.add('active');
+    else if (i < step) d.classList.add('visited');
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER STEP
+// ═══════════════════════════════════════════════════════════
+function renderStep(step) {
+  // Show/hide slides
+  document.querySelectorAll('.step-slide').forEach(el => {
+    el.classList.remove('active');
+  });
+  const slide = document.querySelector(`.step-slide[data-step="${step}"]`);
+  if (slide) {
+    slide.classList.add('active');
+    // Get phase
+    const phase = slide.dataset.phase || 'PRODUCTION';
+    document.getElementById('phase-label').textContent = phase;
+    document.getElementById('phase-label').style.color = phaseColors[phase] || '#4A9EBF';
+    document.getElementById('phase-label').style.background = (phaseColors[phase] || '#4A9EBF').replace(')', ',0.1)').replace('rgb', 'rgba');
+  }
+
+  // Step counter
+  document.getElementById('step-counter').textContent = `STEP ${step} OF ${TOTAL_STEPS - 1}`;
+
+  // Progress bar
+  const pct = (step / (TOTAL_STEPS - 1)) * 100;
+  document.getElementById('progress-bar-fill').style.width = `${pct}%`;
+
+  // Buttons
+  document.getElementById('btn-prev').disabled = step === 0;
+  document.getElementById('btn-next').disabled = step === TOTAL_STEPS - 1;
+
+  // Overview + dots
+  updateOverview(step);
+  updateDots(step);
+
+  // Timer
+  stopTimer();
+  const secs = stepTimers[step] || 0;
+  const label = stepTimerLabels[step] || '';
+  setupTimer(secs, label);
+
+  // Scroll step content to top
+  document.getElementById('step-content').scrollTop = 0;
+}
+
+// ═══════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════
+function navigate(dir) {
+  const next = currentStep + dir;
+  if (next < 0 || next >= TOTAL_STEPS) return;
+  goToStep(next);
+}
+
+function goToStep(step) {
+  if (step < 0 || step >= TOTAL_STEPS) return;
+  currentStep = step;
+  renderStep(step);
+}
+
+// ═══════════════════════════════════════════════════════════
+// TIMER
+// ═══════════════════════════════════════════════════════════
+function setupTimer(seconds, label) {
+  timerRemaining = seconds;
+  timerRunning = false;
+  timerDone = false;
+
+  const display = document.getElementById('timer-display');
+  const lbl = document.getElementById('timer-label');
+  const startBtn = document.getElementById('btn-timer-start');
+
+  if (seconds === 0) {
+    display.textContent = '--:--';
+    display.className = 'inactive';
+    lbl.textContent = 'NO TIMER THIS STEP';
+    lbl.className = '';
+    startBtn.disabled = true;
+    startBtn.textContent = 'START';
+    document.getElementById('btn-timer-reset').disabled = true;
+  } else {
+    display.textContent = formatTime(seconds);
+    display.className = '';
+    lbl.textContent = label.toUpperCase();
+    lbl.className = 'active';
+    startBtn.disabled = false;
+    startBtn.textContent = 'START';
+    document.getElementById('btn-timer-reset').disabled = false;
+  }
+}
+
+function formatTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return `${m.toString().padStart(2,'0')}:${sec.toString().padStart(2,'0')}`;
+}
+
+function toggleTimer() {
+  if (stepTimers[currentStep] === 0) return;
+  if (timerDone) { resetTimer(); return; }
+  timerRunning ? pauseTimer() : startTimer();
+}
+
+function startTimer() {
+  if (timerRemaining <= 0) return;
+  timerRunning = true;
+  document.getElementById('btn-timer-start').textContent = 'PAUSE';
+  document.getElementById('timer-display').className = 'running';
+
+  timerInterval = setInterval(() => {
+    timerRemaining--;
+    document.getElementById('timer-display').textContent = formatTime(timerRemaining);
+    if (timerRemaining <= 0) {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      timerDone = true;
+      document.getElementById('timer-display').className = 'done';
+      document.getElementById('timer-display').textContent = '00:00';
+      document.getElementById('btn-timer-start').textContent = 'DONE';
+      beep();
+    }
+  }, 1000);
+}
+
+function pauseTimer() {
+  clearInterval(timerInterval);
+  timerRunning = false;
+  document.getElementById('btn-timer-start').textContent = 'RESUME';
+  document.getElementById('timer-display').className = '';
+}
+
+function stopTimer() {
+  clearInterval(timerInterval);
+  timerRunning = false;
+  timerDone = false;
+}
+
+function resetTimer() {
+  stopTimer();
+  const secs = stepTimers[currentStep] || 0;
+  const label = stepTimerLabels[currentStep] || '';
+  setupTimer(secs, label);
+}
+
+// ═══════════════════════════════════════════════════════════
+// AUDIO BEEP
+// ═══════════════════════════════════════════════════════════
+function beep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const beepSeq = [880, 1100, 880, 1100];
+    let t = ctx.currentTime;
+    beepSeq.forEach(freq => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.value = freq;
+      osc.type = 'sine';
+      gain.gain.setValueAtTime(0.3, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+      osc.start(t);
+      osc.stop(t + 0.25);
+      t += 0.3;
+    });
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════════
+// TOGGLE BUTTONS
+// ═══════════════════════════════════════════════════════════
+function setToggle(field, val) {
+  toggleState[field] = val;
+  const yes = document.getElementById(`toggle-${field}-yes`);
+  const no  = document.getElementById(`toggle-${field}-no`);
+  yes.className = 'log-toggle' + (val === 'yes' ? ' selected-yes' : '');
+  no.className  = 'log-toggle' + (val === 'no'  ? ' selected-no'  : '');
+}
+
+// ═══════════════════════════════════════════════════════════
+// EXPORT / PRINT
+// ═══════════════════════════════════════════════════════════
+function exportLog() {
+  // Populate print view
+  document.getElementById('p-batch-id').textContent    = document.getElementById('log-batch-id').value;
+  document.getElementById('p-date').textContent        = document.getElementById('log-date').value;
+  document.getElementById('p-units').textContent       = document.getElementById('log-units').value;
+  document.getElementById('p-ghk-vials').textContent   = document.getElementById('log-ghk-vials').value || '—';
+  document.getElementById('p-ph-start').textContent    = document.getElementById('log-ph-start').value || '—';
+  document.getElementById('p-drops-citric').textContent = document.getElementById('log-drops-citric').value || '—';
+  document.getElementById('p-drops-naoh').textContent  = document.getElementById('log-drops-naoh').value || '—';
+  document.getElementById('p-ph-final').textContent    = document.getElementById('log-ph-final').value || '—';
+  document.getElementById('p-qc').textContent          = toggleState.qc || '—';
+  document.getElementById('p-cloudy').textContent      = toggleState.cloudy || '—';
+  document.getElementById('p-notes').textContent       = document.getElementById('log-notes').value || '—';
+  window.print();
+}
+
+// ═══════════════════════════════════════════════════════════
+// KEYBOARD
+// ═══════════════════════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  // Don't fire when typing in inputs
+  if (['INPUT','TEXTAREA'].includes(e.target.tagName)) return;
+
+  if (e.key === 'ArrowRight') { e.preventDefault(); navigate(1); }
+  if (e.key === 'ArrowLeft')  { e.preventDefault(); navigate(-1); }
+  if (e.key === ' ') { e.preventDefault(); toggleTimer(); }
+  if (e.key === 'r' || e.key === 'R') { e.preventDefault(); resetTimer(); }
+});
+
+// ═══════════════════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════════════════════
+init();
+</script>
+</body>
+</html>
